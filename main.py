@@ -57,16 +57,24 @@ def build_parser() -> argparse.ArgumentParser:
         description="утилита для безопасной очистки временных файлов и каталогов.",
         epilog=(
             "пример: python main.py --path demo_temp --categories temp,bak "
-            "--older-than 7 --exclude \"keep*\""
+            '--older-than 7 --exclude "keep*"'
         ),
     )
-    parser.add_argument("--path", default=None, help="целевая папка, по умолчанию системная временная папка")
+    parser.add_argument(
+        "--path",
+        default=None,
+        help="целевая папка, по умолчанию системная временная папка",
+    )
     parser.add_argument(
         "--categories",
         default="temp,bak",
         help="категории через запятую: temp, bak, log, cache или none (по умолчанию temp,bak)",
     )
-    parser.add_argument("--patterns", default="", help="дополнительные маски файлов через запятую, например \"*.tmp,*.bak\"")
+    parser.add_argument(
+        "--patterns",
+        default="",
+        help='дополнительные маски файлов через запятую, например "*.tmp,*.bak"',
+    )
     parser.add_argument(
         "--older-than",
         type=non_negative_int,
@@ -81,16 +89,38 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="КБ",
         help="минимальный размер файла в килобайтах, 0 отключает проверку (по умолчанию 0)",
     )
-    parser.add_argument("--exclude", default="", help="маски исключений через запятую, например \"keep*,important\"")
-    parser.add_argument("--no-recursive", action="store_true", help="не заходить во вложенные папки")
-    parser.add_argument("--no-dirs", action="store_true", help="не удалять каталоги, чистить только файлы")
-    parser.add_argument("--delete", action="store_true", help="реально удалить найденное, без флага работает предпросмотр")
-    parser.add_argument("--yes", action="store_true", help="не спрашивать подтверждение при удалении")
-    parser.add_argument("--report-dir", default=None, help="папка для отчётов, по умолчанию reports рядом с программой")
+    parser.add_argument(
+        "--exclude",
+        default="",
+        help='маски исключений через запятую, например "keep*,important"',
+    )
+    parser.add_argument(
+        "--no-recursive", action="store_true", help="не заходить во вложенные папки"
+    )
+    parser.add_argument(
+        "--no-dirs",
+        action="store_true",
+        help="не удалять каталоги, чистить только файлы",
+    )
+    parser.add_argument(
+        "--delete",
+        action="store_true",
+        help="реально удалить найденное, без флага работает предпросмотр",
+    )
+    parser.add_argument(
+        "--yes", action="store_true", help="не спрашивать подтверждение при удалении"
+    )
+    parser.add_argument(
+        "--report-dir",
+        default=None,
+        help="папка для отчётов, по умолчанию reports рядом с программой",
+    )
     return parser
 
 
-def parse_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> tuple[list[str], list[str], list[str], list[str], list[str]]:
+def parse_options(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> tuple[list[str], list[str], list[str], list[str], list[str]]:
     """
     разбирает списки категорий, масок и исключений из строковых аргументов.
 
@@ -110,7 +140,9 @@ def parse_options(args: argparse.Namespace, parser: argparse.ArgumentParser) -> 
         parser.error(str(error))
 
     if not file_masks and not dir_masks:
-        parser.error("нечего искать: укажи категории или дополнительные маски --patterns")
+        parser.error(
+            "нечего искать: укажи категории или дополнительные маски --patterns"
+        )
 
     exclude = split_list(args.exclude)
     return categories, patterns, exclude, file_masks, dir_masks
@@ -176,21 +208,33 @@ def run(argv: list[str] | None = None) -> int:
         print(f"ошибка: {target_error}", file=sys.stderr)
         return 2
 
-    report_dir = os.path.abspath(args.report_dir) if args.report_dir else os.path.join(BASE_DIR, "reports")
+    report_dir = (
+        os.path.abspath(args.report_dir)
+        if args.report_dir
+        else os.path.join(BASE_DIR, "reports")
+    )
     log_file = os.path.join(BASE_DIR, "logs", "cleaner.log")
 
     # папку отчётов создаём до сканирования: если сюда нельзя писать, лучше узнать об этом до удаления
     try:
         os.makedirs(report_dir, exist_ok=True)
     except OSError as error:
-        print(f"ошибка: не удалось создать папку отчётов {report_dir}: {error}", file=sys.stderr)
+        print(
+            f"ошибка: не удалось создать папку отчётов {report_dir}: {error}",
+            file=sys.stderr,
+        )
         return 2
     if not os.path.isdir(report_dir):
-        print(f"ошибка: путь для отчётов не является папкой: {report_dir}", file=sys.stderr)
+        print(
+            f"ошибка: путь для отчётов не является папкой: {report_dir}",
+            file=sys.stderr,
+        )
         return 2
 
     moment = time.time()
-    txt_path, csv_path = report.make_report_paths(report_dir, datetime.fromtimestamp(moment))
+    txt_path, csv_path = report.make_report_paths(
+        report_dir, datetime.fromtimestamp(moment)
+    )
 
     options = {
         "target": target,
@@ -209,7 +253,10 @@ def run(argv: list[str] | None = None) -> int:
     }
 
     mode_text = "предпросмотр" if not args.delete else "удаление"
-    log_safe(log_file, f"старт: режим={mode_text}, цель={target}, категории={','.join(categories) or 'нет'}")
+    log_safe(
+        log_file,
+        f"старт: режим={mode_text}, цель={target}, категории={','.join(categories) or 'нет'}",
+    )
 
     plan = cleaner.scan_target(options, now=moment)
     print(report.format_header(plan))
@@ -233,7 +280,9 @@ def run(argv: list[str] | None = None) -> int:
             print()
             print(report.format_operations(plan))
             print()
-            print("для подтверждения удаления введи YES, любой другой ответ отменит операцию")
+            print(
+                "для подтверждения удаления введи YES, любой другой ответ отменит операцию"
+            )
             try:
                 answer = input("подтвердить удаление? ").strip().upper()
             except (EOFError, KeyboardInterrupt):

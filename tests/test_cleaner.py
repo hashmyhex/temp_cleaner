@@ -65,9 +65,13 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("notes.txt"), age_days=10, now=self.now)
         write_file(self.path("nested", "deep.tmp"), age_days=10, now=self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp", "bak"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp", "bak"]), now=self.now
+        )
 
-        self.assertEqual(self.relative_names(plan), ["nested/deep.tmp", "old.bak", "old.tmp"])
+        self.assertEqual(
+            self.relative_names(plan), ["nested/deep.tmp", "old.bak", "old.tmp"]
+        )
         self.assertTrue(all(row["status"] == "planned" for row in plan["candidates"]))
         self.assertTrue(os.path.exists(self.path("old.tmp")))
         self.assertTrue(os.path.exists(self.path("fresh.tmp")))
@@ -77,7 +81,9 @@ class CleanerTests(unittest.TestCase):
         """проверяет, что при --older-than 0 свежий файл тоже становится кандидатом."""
         write_file(self.path("fresh.tmp"), age_days=0.5, now=self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], older_than=0), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], older_than=0), now=self.now
+        )
 
         self.assertEqual(self.relative_names(plan), ["fresh.tmp"])
 
@@ -86,7 +92,9 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("small.tmp"), content="x" * 100, age_days=10, now=self.now)
         write_file(self.path("big.tmp"), content="x" * 3000, age_days=10, now=self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], min_size=1024), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], min_size=1024), now=self.now
+        )
 
         self.assertEqual(self.relative_names(plan), ["big.tmp"])
 
@@ -97,7 +105,9 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("tmp_skip", "old.tmp"), age_days=12, now=self.now)
         set_age(self.path("tmp_skip"), 12, self.now)
 
-        options = make_options(self.target, categories=["temp"], exclude=["keep*", "tmp_skip"])
+        options = make_options(
+            self.target, categories=["temp"], exclude=["keep*", "tmp_skip"]
+        )
         plan = cleaner.scan_target(options, now=self.now)
 
         self.assertEqual(self.relative_names(plan), ["old.tmp"])
@@ -109,19 +119,34 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("top.tmp"), age_days=10, now=self.now)
         write_file(self.path("nested", "old.tmp"), age_days=10, now=self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], recursive=False), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], recursive=False),
+            now=self.now,
+        )
 
         self.assertEqual(self.relative_names(plan), ["top.tmp"])
         self.assertTrue(os.path.exists(self.path("nested", "old.tmp")))
 
     def test_matched_directory_is_removed_with_all_contents(self) -> None:
         """проверяет, что старая временная папка удаляется целиком вместе с обычными файлами внутри."""
-        write_file(self.path("tmp_old", "inside.txt"), content="12345", age_days=12, now=self.now)
-        write_file(self.path("tmp_old", "sub", "more.bin"), content="1234567890", age_days=12, now=self.now)
+        write_file(
+            self.path("tmp_old", "inside.txt"),
+            content="12345",
+            age_days=12,
+            now=self.now,
+        )
+        write_file(
+            self.path("tmp_old", "sub", "more.bin"),
+            content="1234567890",
+            age_days=12,
+            now=self.now,
+        )
         set_age(self.path("tmp_old", "sub"), 12, self.now)
         set_age(self.path("tmp_old"), 12, self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"]), now=self.now
+        )
 
         self.assertEqual(self.relative_names(plan), ["tmp_old"])
         row = plan["candidates"][0]
@@ -139,7 +164,9 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("tmp_old", "a.tmp"), age_days=12, now=self.now)
         set_age(self.path("tmp_old"), 12, self.now)
 
-        options = make_options(self.target, categories=["temp"], remove_dirs=False, dry_run=False)
+        options = make_options(
+            self.target, categories=["temp"], remove_dirs=False, dry_run=False
+        )
         plan = cleaner.scan_target(options, now=self.now)
 
         self.assertEqual(self.relative_names(plan), ["tmp_old/a.tmp"])
@@ -156,7 +183,9 @@ class CleanerTests(unittest.TestCase):
         write_file(self.path("temp_mixed", "new.tmp"), age_days=1, now=self.now)
         set_age(self.path("temp_mixed"), 12, self.now)
 
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], dry_run=False), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], dry_run=False), now=self.now
+        )
 
         self.assertEqual(self.relative_names(plan), ["temp_mixed/old.tmp"])
         skipped = [row for row in plan["skipped"] if row["relative"] == "temp_mixed"]
@@ -169,13 +198,17 @@ class CleanerTests(unittest.TestCase):
         self.assertTrue(os.path.exists(self.path("temp_mixed", "new.tmp")))
         self.assertFalse(os.path.exists(self.path("temp_mixed", "old.tmp")))
 
-    def test_excluded_file_blocks_directory_removal_but_other_files_are_cleaned(self) -> None:
+    def test_excluded_file_blocks_directory_removal_but_other_files_are_cleaned(
+        self,
+    ) -> None:
         """проверяет, что папка с исключённым файлом остаётся, а другой старый файл в ней удаляется."""
         write_file(self.path("tmp_keep", "keep.txt"), age_days=12, now=self.now)
         write_file(self.path("tmp_keep", "old.tmp"), age_days=12, now=self.now)
         set_age(self.path("tmp_keep"), 12, self.now)
 
-        options = make_options(self.target, categories=["temp"], exclude=["keep*"], dry_run=False)
+        options = make_options(
+            self.target, categories=["temp"], exclude=["keep*"], dry_run=False
+        )
         plan = cleaner.scan_target(options, now=self.now)
 
         self.assertEqual(self.relative_names(plan), ["tmp_keep/old.tmp"])
@@ -197,7 +230,9 @@ class CleanerTests(unittest.TestCase):
         write_file(os.path.join(report_dir, "report.txt"), age_days=12, now=self.now)
         set_age(report_dir, 12, self.now)
 
-        options = make_options(self.target, categories=["temp"], protected_paths=[secret, report_dir])
+        options = make_options(
+            self.target, categories=["temp"], protected_paths=[secret, report_dir]
+        )
         plan = cleaner.scan_target(options, now=self.now)
 
         self.assertEqual(plan["candidates"], [])
@@ -213,9 +248,13 @@ class CleanerTests(unittest.TestCase):
             write_file(os.path.join(target, "old.tmp"), age_days=12, now=self.now)
             set_age(target, 12, self.now)
 
-            plan = cleaner.scan_target(make_options(target, categories=["temp"], dry_run=False), now=self.now)
+            plan = cleaner.scan_target(
+                make_options(target, categories=["temp"], dry_run=False), now=self.now
+            )
 
-            self.assertEqual([row["relative"] for row in plan["candidates"]], ["old.tmp"])
+            self.assertEqual(
+                [row["relative"] for row in plan["candidates"]], ["old.tmp"]
+            )
             cleaner.delete_items(plan)
             self.assertTrue(os.path.isdir(target))
 
@@ -225,7 +264,9 @@ class CleanerTests(unittest.TestCase):
         second = self.path("b.tmp")
         write_file(first, age_days=10, now=self.now)
         write_file(second, age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], dry_run=False), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], dry_run=False), now=self.now
+        )
 
         real_remove = os.remove
 
@@ -254,7 +295,10 @@ class CleanerTests(unittest.TestCase):
             return os.path.normcase(os.path.abspath(path)) == link_key
 
         with patch("cleaner.os.path.islink", side_effect=fake_islink):
-            plan = cleaner.scan_target(make_options(self.target, categories=["temp"], dry_run=False), now=self.now)
+            plan = cleaner.scan_target(
+                make_options(self.target, categories=["temp"], dry_run=False),
+                now=self.now,
+            )
 
         self.assertEqual(plan["candidates"], [])
         self.assertEqual(len(plan["skipped"]), 1)

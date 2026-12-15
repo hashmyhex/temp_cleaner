@@ -49,14 +49,18 @@ class CliTests(unittest.TestCase):
         csv_files = [name for name in names if name.endswith(".csv")]
         self.assertEqual(len(txt_files), 1)
         self.assertEqual(len(csv_files), 1)
-        return os.path.join(self.reports, txt_files[0]), os.path.join(self.reports, csv_files[0])
+        return os.path.join(self.reports, txt_files[0]), os.path.join(
+            self.reports, csv_files[0]
+        )
 
     def test_dry_run_keeps_files_and_creates_reports(self) -> None:
         """проверяет, что запуск без --delete оставляет файлы на месте и создаёт оба отчёта."""
         write_file(self.path("old.tmp"), age_days=10)
         write_file(self.path("notes.txt"), age_days=10)
 
-        code, output, _ = self.run_main(["--path", self.target, "--older-than", "0", "--report-dir", self.reports])
+        code, output, _ = self.run_main(
+            ["--path", self.target, "--older-than", "0", "--report-dir", self.reports]
+        )
 
         self.assertEqual(code, 0)
         self.assertTrue(os.path.exists(self.path("old.tmp")))
@@ -76,7 +80,16 @@ class CliTests(unittest.TestCase):
         write_file(self.path("notes.txt"), age_days=10)
 
         code, output, _ = self.run_main(
-            ["--path", self.target, "--older-than", "0", "--delete", "--yes", "--report-dir", self.reports]
+            [
+                "--path",
+                self.target,
+                "--older-than",
+                "0",
+                "--delete",
+                "--yes",
+                "--report-dir",
+                self.reports,
+            ]
         )
 
         self.assertEqual(code, 0)
@@ -100,7 +113,15 @@ class CliTests(unittest.TestCase):
 
         with patch("builtins.input", return_value="no"):
             code, output, _ = self.run_main(
-                ["--path", self.target, "--older-than", "0", "--delete", "--report-dir", self.reports]
+                [
+                    "--path",
+                    self.target,
+                    "--older-than",
+                    "0",
+                    "--delete",
+                    "--report-dir",
+                    self.reports,
+                ]
             )
 
         self.assertEqual(code, 0)
@@ -120,7 +141,15 @@ class CliTests(unittest.TestCase):
 
         with patch("builtins.input", return_value="YES"):
             code, _, _ = self.run_main(
-                ["--path", self.target, "--older-than", "0", "--delete", "--report-dir", self.reports]
+                [
+                    "--path",
+                    self.target,
+                    "--older-than",
+                    "0",
+                    "--delete",
+                    "--report-dir",
+                    self.reports,
+                ]
             )
 
         self.assertEqual(code, 0)
@@ -130,9 +159,20 @@ class CliTests(unittest.TestCase):
         """проверяет, что ошибка удаления даёт код 1 и попадает в отчёт как ошибка."""
         write_file(self.path("old.tmp"), age_days=10)
 
-        with patch("cleaner.os.remove", side_effect=PermissionError(13, "доступ запрещён")):
+        with patch(
+            "cleaner.os.remove", side_effect=PermissionError(13, "доступ запрещён")
+        ):
             code, output, _ = self.run_main(
-                ["--path", self.target, "--older-than", "0", "--delete", "--yes", "--report-dir", self.reports]
+                [
+                    "--path",
+                    self.target,
+                    "--older-than",
+                    "0",
+                    "--delete",
+                    "--yes",
+                    "--report-dir",
+                    self.reports,
+                ]
             )
 
         self.assertEqual(code, 1)
@@ -149,7 +189,9 @@ class CliTests(unittest.TestCase):
         """проверяет, что несуществующая цель даёт код 2 и не создаёт отчёты."""
         missing = os.path.join(self.root, "does_not_exist")
 
-        code, _, errors = self.run_main(["--path", missing, "--report-dir", self.reports])
+        code, _, errors = self.run_main(
+            ["--path", missing, "--report-dir", self.reports]
+        )
 
         self.assertEqual(code, 2)
         self.assertIn("не найдена", errors)
@@ -157,7 +199,9 @@ class CliTests(unittest.TestCase):
 
     def test_unsafe_root_target_returns_code_two(self) -> None:
         """проверяет, что корень диска нельзя выбрать целью очистки."""
-        code, _, errors = self.run_main(["--path", os.path.abspath(os.sep), "--report-dir", self.reports])
+        code, _, errors = self.run_main(
+            ["--path", os.path.abspath(os.sep), "--report-dir", self.reports]
+        )
 
         self.assertEqual(code, 2)
         self.assertIn("нельзя чистить", errors)
@@ -167,12 +211,30 @@ class CliTests(unittest.TestCase):
         errors = io.StringIO()
         with contextlib.redirect_stderr(errors):
             with self.assertRaises(SystemExit) as category_exit:
-                main.run(["--path", self.target, "--categories", "unknown", "--report-dir", self.reports])
+                main.run(
+                    [
+                        "--path",
+                        self.target,
+                        "--categories",
+                        "unknown",
+                        "--report-dir",
+                        self.reports,
+                    ]
+                )
         self.assertEqual(category_exit.exception.code, 2)
 
         with contextlib.redirect_stderr(io.StringIO()):
             with self.assertRaises(SystemExit) as age_exit:
-                main.run(["--path", self.target, "--older-than", "-1", "--report-dir", self.reports])
+                main.run(
+                    [
+                        "--path",
+                        self.target,
+                        "--older-than",
+                        "-1",
+                        "--report-dir",
+                        self.reports,
+                    ]
+                )
         self.assertEqual(age_exit.exception.code, 2)
 
     def test_custom_patterns_no_recursive_and_no_dirs(self) -> None:
@@ -183,13 +245,18 @@ class CliTests(unittest.TestCase):
 
         code, _, _ = self.run_main(
             [
-                "--path", self.target,
-                "--categories", "none",
-                "--patterns", "*.custom",
-                "--older-than", "0",
+                "--path",
+                self.target,
+                "--categories",
+                "none",
+                "--patterns",
+                "*.custom",
+                "--older-than",
+                "0",
                 "--no-recursive",
                 "--no-dirs",
-                "--report-dir", self.reports,
+                "--report-dir",
+                self.reports,
             ]
         )
 
@@ -210,7 +277,16 @@ class CliTests(unittest.TestCase):
         write_file(self.path("big.tmp"), content="x" * 3000, age_days=10)
 
         code, output, _ = self.run_main(
-            ["--path", self.target, "--older-than", "0", "--min-size", "1", "--report-dir", self.reports]
+            [
+                "--path",
+                self.target,
+                "--older-than",
+                "0",
+                "--min-size",
+                "1",
+                "--report-dir",
+                self.reports,
+            ]
         )
 
         self.assertEqual(code, 0)

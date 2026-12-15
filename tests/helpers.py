@@ -38,7 +38,9 @@ def make_options(target: str, **overrides) -> dict:
     return options
 
 
-def write_file(path: str, content: str = "данные", age_days: float = 10.0, now: float | None = None) -> None:
+def write_file(
+    path: str, content: str = "данные", age_days: float = 10.0, now: float | None = None
+) -> None:
     """
     создаёт файл и выставляет ему возраст в сутках.
 

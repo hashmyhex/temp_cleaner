@@ -94,11 +94,20 @@ def make_demo() -> None:
     write_file("__pycache__/module.cpython-311.pyc", "условный байт-код", 12)
 
     # возраст папок ставим после создания всех файлов, иначе mtime сбросится на текущее время
-    for folder in ("nested/deep", "nested", "tmp_old", "tmp_keep", "temp_mixed", "__pycache__"):
+    for folder in (
+        "nested/deep",
+        "nested",
+        "tmp_old",
+        "tmp_keep",
+        "temp_mixed",
+        "__pycache__",
+    ):
         set_folder_age(folder, 12)
 
 
 if __name__ == "__main__":
     make_demo()
     print(f"демо-песочница создана: {SANDBOX_DIR}")
-    print("внутри есть старые и свежие файлы, обычные заметки и папки для проверки исключений.")
+    print(
+        "внутри есть старые и свежие файлы, обычные заметки и папки для проверки исключений."
+    )

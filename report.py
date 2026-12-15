@@ -9,7 +9,6 @@ import csv
 import os
 from datetime import datetime
 
-
 # как называть статусы в текстовом отчёте и в консоли
 STATUS_LABELS = {
     "planned": "БУДЕТ УДАЛЁН",
@@ -62,7 +61,9 @@ def mode_label(plan: dict) -> str:
     return "удаление"
 
 
-def make_report_paths(report_dir: str, moment: datetime | None = None) -> tuple[str, str]:
+def make_report_paths(
+    report_dir: str, moment: datetime | None = None
+) -> tuple[str, str]:
     """
     придумывает имена для новых txt и csv отчётов.
 
@@ -107,8 +108,12 @@ def summarize(plan: dict, preview: bool = False) -> dict:
     processed_files = [row for row in processed if row["kind"] == "file"]
     processed_dirs = [row for row in processed if row["kind"] == "dir"]
 
-    skipped_rows = list(plan["skipped"]) + [row for row in candidates if row["status"] == "skipped"]
-    error_rows = list(plan["errors"]) + [row for row in candidates if row["status"] == "error"]
+    skipped_rows = list(plan["skipped"]) + [
+        row for row in candidates if row["status"] == "skipped"
+    ]
+    error_rows = list(plan["errors"]) + [
+        row for row in candidates if row["status"] == "error"
+    ]
 
     return {
         "scanned_files": plan["scanned_files"],
@@ -196,7 +201,10 @@ def format_operations(plan: dict) -> str:
         kind = KIND_LABELS.get(row["kind"], row["kind"])
         line = f"  [{status}] {kind} {format_size(row['size'])}: {row['path']}"
         if row["reason"]:
-            line += f" (причина: {row['reason']})"
+            if row["status"] in ("skipped", "error"):
+                line += f" (причина: {row['reason']})"
+            else:
+                line += f" ({row['reason']})"
         lines.append(line)
     return "\n".join(lines)
 
@@ -208,11 +216,23 @@ def format_parameters(options: dict) -> list[str]:
     почему сохраняем их в отчёте: по файлу должно быть понятно, с какими настройками его получили,
     даже если командная строка уже потерялась.
     """
-    categories = ", ".join(options["categories"]) if options["categories"] else "нет, только свои маски"
+    categories = (
+        ", ".join(options["categories"])
+        if options["categories"]
+        else "нет, только свои маски"
+    )
     patterns = ", ".join(options["patterns"]) if options["patterns"] else "нет"
     exclude = ", ".join(options["exclude"]) if options["exclude"] else "нет"
-    older = "без ограничения" if options["older_than"] == 0 else f"старше {options['older_than']} сут."
-    min_size = "без ограничения" if options["min_size"] == 0 else f"не меньше {options['min_size'] // 1024} КБ"
+    older = (
+        "без ограничения"
+        if options["older_than"] == 0
+        else f"старше {options['older_than']} сут."
+    )
+    min_size = (
+        "без ограничения"
+        if options["min_size"] == 0
+        else f"не меньше {options['min_size'] // 1024} КБ"
+    )
 
     return [
         f"категории: {categories}",
@@ -243,7 +263,14 @@ def build_text_report(plan: dict) -> str:
     for line in format_parameters(plan["options"]):
         lines.append("  " + line)
 
-    lines.extend(["", format_summary(plan).replace("сводка:", "СВОДКА", 1), "", format_operations(plan).replace("операции:", "ОПЕРАЦИИ", 1)])
+    lines.extend(
+        [
+            "",
+            format_summary(plan).replace("сводка:", "СВОДКА", 1),
+            "",
+            format_operations(plan).replace("операции:", "ОПЕРАЦИИ", 1),
+        ]
+    )
     return "\n".join(lines) + "\n"
 
 

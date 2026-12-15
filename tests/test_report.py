@@ -56,14 +56,22 @@ class ReportTests(unittest.TestCase):
     def test_summarize_counts_found_planned_and_deleted(self) -> None:
         """проверяет, что сводка правильно считает найденное, пропущенное и удалённое."""
         write_file(self.path("old.tmp"), content="12345", age_days=10, now=self.now)
-        write_file(self.path("tmp_old", "a.tmp"), content="1234567", age_days=12, now=self.now)
+        write_file(
+            self.path("tmp_old", "a.tmp"), content="1234567", age_days=12, now=self.now
+        )
         set_age(self.path("tmp_old"), 12, self.now)
-        write_file(self.path("tmp_keep", "keep.txt"), content="123", age_days=12, now=self.now)
-        write_file(self.path("tmp_keep", "old.tmp"), content="1234", age_days=12, now=self.now)
+        write_file(
+            self.path("tmp_keep", "keep.txt"), content="123", age_days=12, now=self.now
+        )
+        write_file(
+            self.path("tmp_keep", "old.tmp"), content="1234", age_days=12, now=self.now
+        )
         set_age(self.path("tmp_keep"), 12, self.now)
         write_file(self.path("keep.tmp"), content="12", age_days=10, now=self.now)
 
-        options = make_options(self.target, categories=["temp"], exclude=["keep*"], dry_run=False)
+        options = make_options(
+            self.target, categories=["temp"], exclude=["keep*"], dry_run=False
+        )
         plan = cleaner.scan_target(options, now=self.now)
 
         dry_summary = report.summarize(plan)
@@ -85,7 +93,9 @@ class ReportTests(unittest.TestCase):
     def test_dry_run_summary_treats_planned_as_would_be_deleted(self) -> None:
         """проверяет, что в предпросмотре найденные файлы считаются теми, что будут удалены."""
         write_file(self.path("old.tmp"), content="12345", age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"]), now=self.now
+        )
 
         summary = report.summarize(plan)
 
@@ -93,10 +103,14 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(summary["processed_files"], 1)
         self.assertEqual(summary["processed_bytes"], 5)
 
-    def test_text_report_contains_header_parameters_summary_and_operations(self) -> None:
+    def test_text_report_contains_header_parameters_summary_and_operations(
+        self,
+    ) -> None:
         """проверяет, что текстовый отчёт содержит шапку, параметры, сводку и список операций."""
         write_file(self.path("old.tmp"), age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"]), now=self.now
+        )
 
         text = report.build_text_report(plan)
 
@@ -112,7 +126,9 @@ class ReportTests(unittest.TestCase):
     def test_text_report_after_delete_and_after_cancel(self) -> None:
         """проверяет, что текстовый отчёт различает реальное удаление и отмену."""
         write_file(self.path("old.tmp"), age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"], dry_run=False), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], dry_run=False), now=self.now
+        )
         cleaner.delete_items(plan)
 
         deleted_text = report.build_text_report(plan)
@@ -122,7 +138,9 @@ class ReportTests(unittest.TestCase):
         self.assertNotIn("[БУДЕТ УДАЛЁН]", deleted_text)
 
         write_file(self.path("second.tmp"), age_days=10, now=self.now)
-        cancel_plan = cleaner.scan_target(make_options(self.target, categories=["temp"], dry_run=False), now=self.now)
+        cancel_plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"], dry_run=False), now=self.now
+        )
         cancel_plan["cancelled"] = True
         for row in cancel_plan["candidates"]:
             row["status"] = "skipped"
@@ -137,7 +155,9 @@ class ReportTests(unittest.TestCase):
     def test_csv_report_uses_semicolon_utf8_sig_and_expected_statuses(self) -> None:
         """проверяет csv: разделитель, кодировку с bom и статусы до и после удаления."""
         write_file(self.path("old.tmp"), content="12345", age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"]), now=self.now
+        )
         planned_csv = os.path.join(self.reports, "planned.csv")
 
         report.write_csv_report(plan, planned_csv)
@@ -167,7 +187,9 @@ class ReportTests(unittest.TestCase):
     def test_write_text_report_creates_folder_and_file(self) -> None:
         """проверяет, что запись текстового отчёта сама создаёт нужную папку."""
         write_file(self.path("old.tmp"), age_days=10, now=self.now)
-        plan = cleaner.scan_target(make_options(self.target, categories=["temp"]), now=self.now)
+        plan = cleaner.scan_target(
+            make_options(self.target, categories=["temp"]), now=self.now
+        )
         txt_path = os.path.join(self.root, "new_folder", "nested", "report.txt")
 
         report.write_text_report(plan, txt_path)

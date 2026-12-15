@@ -11,7 +11,6 @@ import shutil
 import time
 from datetime import datetime
 
-
 # маски файлов для каждой категории: пользователь выбирает категории, а не пишет маски вручную
 CATEGORY_PATTERNS = {
     "temp": ["*.tmp", "*.temp", "~$*"],
@@ -29,7 +28,9 @@ DIRECTORY_PATTERNS = {
 }
 
 
-def build_masks(categories: list[str], extra_patterns: list[str]) -> tuple[list[str], list[str]]:
+def build_masks(
+    categories: list[str], extra_patterns: list[str]
+) -> tuple[list[str], list[str]]:
     """
     собирает маски файлов и каталогов из выбранных категорий и дополнительных масок.
 
@@ -163,7 +164,15 @@ def format_time(timestamp: float) -> str:
     return datetime.fromtimestamp(timestamp).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def make_row(path: str, relative: str, kind: str, size: int, timestamp: float, status: str, reason: str = "") -> dict:
+def make_row(
+    path: str,
+    relative: str,
+    kind: str,
+    size: int,
+    timestamp: float,
+    status: str,
+    reason: str = "",
+) -> dict:
     """
     создаёт одну строку для плана или отчёта.
 
@@ -181,7 +190,9 @@ def make_row(path: str, relative: str, kind: str, size: int, timestamp: float, s
     }
 
 
-def inspect_directory(directory: str, target: str, exclude_masks: list[str], protected_keys: list[str]) -> dict:
+def inspect_directory(
+    directory: str, target: str, exclude_masks: list[str], protected_keys: list[str]
+) -> dict:
     """
     смотрит, что лежит внутри каталога, прежде чем удалять его целиком.
 
@@ -201,7 +212,9 @@ def inspect_directory(directory: str, target: str, exclude_masks: list[str], pro
         result["blocked"] = getattr(error, "filename", directory) or directory
         result["blocked_reason"] = f"нет доступа: {error.strerror or error}"
 
-    for current, dirnames, filenames in os.walk(directory, topdown=True, onerror=on_error, followlinks=False):
+    for current, dirnames, filenames in os.walk(
+        directory, topdown=True, onerror=on_error, followlinks=False
+    ):
         if result["blocked"]:
             return result
 
@@ -215,7 +228,9 @@ def inspect_directory(directory: str, target: str, exclude_masks: list[str], pro
                 return result
             if path_key(full_path) in protected_keys:
                 result["blocked"] = relative
-                result["blocked_reason"] = "внутри есть служебный файл отчёта или журнала"
+                result["blocked_reason"] = (
+                    "внутри есть служебный файл отчёта или журнала"
+                )
                 return result
             if is_excluded(relative, dirname, exclude_masks):
                 result["blocked"] = relative
@@ -242,7 +257,9 @@ def inspect_directory(directory: str, target: str, exclude_masks: list[str], pro
                 return result
             if path_key(full_path) in protected_keys:
                 result["blocked"] = relative
-                result["blocked_reason"] = "внутри есть служебный файл отчёта или журнала"
+                result["blocked_reason"] = (
+                    "внутри есть служебный файл отчёта или журнала"
+                )
                 return result
             if is_excluded(relative, filename, exclude_masks):
                 result["blocked"] = relative
@@ -288,7 +305,13 @@ def scan_target(options: dict, now: float | None = None) -> dict:
         "errors": [],
     }
 
-    def add_skipped(full_path: str, kind: str, reason: str, size: int = 0, timestamp: float | None = None) -> None:
+    def add_skipped(
+        full_path: str,
+        kind: str,
+        reason: str,
+        size: int = 0,
+        timestamp: float | None = None,
+    ) -> None:
         # пропущенные объекты тоже попадают в отчёт, чтобы было понятно, почему файл остался
         relative = os.path.relpath(full_path, target)
         actual_time = timestamp
@@ -298,17 +321,31 @@ def scan_target(options: dict, now: float | None = None) -> dict:
                 actual_time = os.lstat(full_path).st_mtime
             except OSError:
                 actual_time = current_time
-        plan["skipped"].append(make_row(full_path, relative, kind, size, actual_time, "skipped", reason))
+        plan["skipped"].append(
+            make_row(full_path, relative, kind, size, actual_time, "skipped", reason)
+        )
 
     def on_walk_error(error: OSError) -> None:
         # если папку не удалось прочитать, не роняем программу, а записываем ошибку в план
         failed_path = getattr(error, "filename", target) or target
         relative = os.path.relpath(failed_path, target)
-        plan["errors"].append(make_row(failed_path, relative, "dir", 0, current_time, "error", f"нет доступа: {error.strerror or error}"))
+        plan["errors"].append(
+            make_row(
+                failed_path,
+                relative,
+                "dir",
+                0,
+                current_time,
+                "error",
+                f"нет доступа: {error.strerror or error}",
+            )
+        )
 
     root_key = path_key(target)
 
-    for current, dirnames, filenames in os.walk(target, topdown=True, onerror=on_walk_error, followlinks=False):
+    for current, dirnames, filenames in os.walk(
+        target, topdown=True, onerror=on_walk_error, followlinks=False
+    ):
         current_key = path_key(current)
 
         # сначала разбираемся с вложенными папками, потому что от этого зависит, надо ли в них заходить
@@ -330,23 +367,40 @@ def scan_target(options: dict, now: float | None = None) -> dict:
                 add_skipped(full_path, "dir", "служебная папка отчётов или журнала")
                 continue
 
-            dir_is_candidate = options["remove_dirs"] and matches_any(dirname, options["dir_masks"])
+            dir_is_candidate = options["remove_dirs"] and matches_any(
+                dirname, options["dir_masks"]
+            )
             if dir_is_candidate:
-                info = inspect_directory(full_path, target, options["exclude"], protected_keys)
+                info = inspect_directory(
+                    full_path, target, options["exclude"], protected_keys
+                )
                 if info["blocked"]:
                     # папку не удаляем целиком, но внутрь заходим: вдруг там есть подходящие файлы
-                    add_skipped(full_path, "dir", f"каталог не удалён: {info['blocked_reason']} ({info['blocked']})")
+                    add_skipped(
+                        full_path,
+                        "dir",
+                        f"каталог не удалён: {info['blocked_reason']} ({info['blocked']})",
+                    )
                     kept_dirs.append(dirname)
                     continue
 
                 if options["older_than"] > 0 and info["newest_mtime"] >= cutoff:
-                    add_skipped(full_path, "dir", "каталог содержит файлы новее порога возраста")
+                    add_skipped(
+                        full_path, "dir", "каталог содержит файлы новее порога возраста"
+                    )
                     kept_dirs.append(dirname)
                     continue
 
                 # каталог подходит целиком: добавляем его в план и не заходим внутрь отдельно
                 plan["scanned_files"] += info["file_count"]
-                row = make_row(full_path, relative, "dir", info["size"], info["newest_mtime"], "planned")
+                row = make_row(
+                    full_path,
+                    relative,
+                    "dir",
+                    info["size"],
+                    info["newest_mtime"],
+                    "planned",
+                )
                 row["reason"] = f"внутри файлов: {info['file_count']}"
                 plan["candidates"].append(row)
                 continue
@@ -369,7 +423,17 @@ def scan_target(options: dict, now: float | None = None) -> dict:
                 modified = stat.st_mtime
                 size = stat.st_size
             except OSError as error:
-                plan["errors"].append(make_row(full_path, relative, "file", 0, current_time, "error", f"нет доступа: {error.strerror or error}"))
+                plan["errors"].append(
+                    make_row(
+                        full_path,
+                        relative,
+                        "file",
+                        0,
+                        current_time,
+                        "error",
+                        f"нет доступа: {error.strerror or error}",
+                    )
+                )
                 continue
 
             if os.path.islink(full_path):
@@ -377,7 +441,13 @@ def scan_target(options: dict, now: float | None = None) -> dict:
                 continue
 
             if path_key(full_path) in protected_keys:
-                add_skipped(full_path, "file", "служебный файл отчёта или журнала", size, modified)
+                add_skipped(
+                    full_path,
+                    "file",
+                    "служебный файл отчёта или журнала",
+                    size,
+                    modified,
+                )
                 continue
 
             if is_excluded(relative, filename, options["exclude"]):
@@ -392,7 +462,9 @@ def scan_target(options: dict, now: float | None = None) -> dict:
             if size < options["min_size"]:
                 continue
 
-            plan["candidates"].append(make_row(full_path, relative, "file", size, modified, "planned"))
+            plan["candidates"].append(
+                make_row(full_path, relative, "file", size, modified, "planned")
+            )
 
     return plan
 
